@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "Simple Todo List",
+  "version": "1.0",
+  "description": "A simple todo list extension",
+  "side_panel": {
+    "default_path": "popup.html"
+  },
+  "permissions": ["sidePanel", "storage", "downloads"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {}
+}
