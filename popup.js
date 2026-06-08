@@ -7,6 +7,80 @@ document.addEventListener('DOMContentLoaded', function() {
   const importFile = document.getElementById('importFile');
   const newSectionInput = document.getElementById('newSectionInput');
   const addSectionBtn = document.getElementById('addSectionBtn');
+  const notesField = document.getElementById('notes');
+  const notesResizeHandle = document.getElementById('notesResizeHandle');
+
+  // Ctrl/Cmd+B toggles bold. For a contenteditable field (the notes box) this
+  // applies real bold formatting; for plain inputs it wraps the selection in
+  // **bold** markdown markers.
+  function enableBoldShortcut(field) {
+    field.addEventListener('keydown', function(e) {
+      if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== 'b') return;
+      e.preventDefault();
+
+      if (field.isContentEditable) {
+        document.execCommand('bold');
+        field.dispatchEvent(new Event('input', { bubbles: true }));
+        return;
+      }
+
+      const value = field.value;
+      const start = field.selectionStart;
+      const end = field.selectionEnd;
+      const selected = value.slice(start, end);
+
+      field.value = value.slice(0, start) + '**' + selected + '**' + value.slice(end);
+
+      // Keep the inner text selected (or place the cursor between the markers)
+      field.selectionStart = start + 2;
+      field.selectionEnd = end + 2;
+
+      // Notify listeners (e.g. notes auto-save) that the value changed
+      field.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+  }
+
+  enableBoldShortcut(notesField);
+  enableBoldShortcut(newSectionInput);
+
+  // Load and persist notes (and the user's chosen height)
+  chrome.storage.local.get(['notes', 'notesHeight'], function(result) {
+    notesField.innerHTML = result.notes || '';
+    if (result.notesHeight) {
+      notesField.style.height = result.notesHeight;
+    }
+  });
+
+  notesField.addEventListener('input', function() {
+    chrome.storage.local.set({ notes: notesField.innerHTML });
+  });
+
+  // Custom resize: drag anywhere along the bottom border to change height
+  const NOTES_MIN_HEIGHT = 40;
+  let notesResizing = false;
+  let notesStartY = 0;
+  let notesStartHeight = 0;
+
+  notesResizeHandle.addEventListener('mousedown', function(e) {
+    e.preventDefault();
+    notesResizing = true;
+    notesStartY = e.clientY;
+    notesStartHeight = notesField.offsetHeight;
+    document.body.style.userSelect = 'none';
+  });
+
+  document.addEventListener('mousemove', function(e) {
+    if (!notesResizing) return;
+    const newHeight = Math.max(NOTES_MIN_HEIGHT, notesStartHeight + (e.clientY - notesStartY));
+    notesField.style.height = newHeight + 'px';
+  });
+
+  document.addEventListener('mouseup', function() {
+    if (!notesResizing) return;
+    notesResizing = false;
+    document.body.style.userSelect = '';
+    chrome.storage.local.set({ notesHeight: notesField.style.height });
+  });
 
   // Tab switching
   tabBtns.forEach(btn => {
@@ -159,6 +233,7 @@ document.addEventListener('DOMContentLoaded', function() {
         input.type = 'text';
         input.className = 'todo-input';
         input.placeholder = 'Add to ' + sectionData.name + '...';
+        enableBoldShortcut(input);
 
         inputSection.appendChild(input);
 
@@ -210,6 +285,7 @@ document.addEventListener('DOMContentLoaded', function() {
             editInput.type = 'text';
             editInput.className = 'todo-edit-input';
             editInput.value = todo.text;
+            enableBoldShortcut(editInput);
 
             li.replaceChild(editInput, span);
             editInput.focus();
