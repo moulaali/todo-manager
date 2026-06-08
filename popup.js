@@ -5,6 +5,8 @@ document.addEventListener('DOMContentLoaded', function() {
   const exportBtn = document.getElementById('exportBtn');
   const importBtn = document.getElementById('importBtn');
   const importFile = document.getElementById('importFile');
+  const newSectionInput = document.getElementById('newSectionInput');
+  const addSectionBtn = document.getElementById('addSectionBtn');
 
   // Tab switching
   tabBtns.forEach(btn => {
@@ -128,8 +130,26 @@ document.addEventListener('DOMContentLoaded', function() {
         addBtn.title = 'Add todo to ' + sectionData.name;
         addBtn.style.display = 'none';
 
+        const deleteBtn = document.createElement('button');
+        deleteBtn.className = 'delete-section-btn';
+        deleteBtn.textContent = '\u00d7';
+        deleteBtn.title = 'Delete ' + sectionData.name;
+        deleteBtn.addEventListener('click', function(e) {
+          e.stopPropagation();
+          const count = sectionData.todos.length;
+          const msg = count > 0
+            ? `Delete "${sectionData.name}" and its ${count} todo(s)?`
+            : `Delete "${sectionData.name}"?`;
+          if (confirm(msg)) {
+            sectionsData.splice(index, 1);
+            saveData();
+            renderSections();
+          }
+        });
+
         header.appendChild(title);
         header.appendChild(addBtn);
+        header.appendChild(deleteBtn);
 
         // Input section (always visible)
         const inputSection = document.createElement('div');
@@ -181,6 +201,51 @@ document.addEventListener('DOMContentLoaded', function() {
           span.textContent = todo.text;
           span.draggable = true;
           span.style.cursor = 'move';
+
+          // Double-click to edit the todo text inline
+          span.addEventListener('dblclick', function(e) {
+            e.stopPropagation();
+
+            const editInput = document.createElement('input');
+            editInput.type = 'text';
+            editInput.className = 'todo-edit-input';
+            editInput.value = todo.text;
+
+            li.replaceChild(editInput, span);
+            editInput.focus();
+            editInput.select();
+
+            let committed = false;
+
+            function commit() {
+              if (committed) return;
+              committed = true;
+              const newText = editInput.value.trim();
+              if (newText && newText !== todo.text) {
+                sectionsData[index].todos[todoIndex].text = newText;
+                saveData();
+              }
+              renderSections();
+            }
+
+            function cancel() {
+              if (committed) return;
+              committed = true;
+              renderSections();
+            }
+
+            editInput.addEventListener('keydown', function(ev) {
+              if (ev.key === 'Enter') {
+                ev.preventDefault();
+                commit();
+              } else if (ev.key === 'Escape') {
+                ev.preventDefault();
+                cancel();
+              }
+            });
+
+            editInput.addEventListener('blur', commit);
+          });
 
           li.appendChild(bubble);
           li.appendChild(checkbox);
@@ -325,6 +390,27 @@ document.addEventListener('DOMContentLoaded', function() {
         sectionsContainer.appendChild(section);
       });
     }
+
+    // Add a new section
+    function addSection() {
+      const name = newSectionInput.value.trim();
+      if (!name) return;
+      if (sectionsData.some(s => s.name.toLowerCase() === name.toLowerCase())) {
+        alert('A section with that name already exists.');
+        return;
+      }
+      sectionsData.push({ name: name, todos: [] });
+      newSectionInput.value = '';
+      saveData();
+      renderSections();
+    }
+
+    addSectionBtn.addEventListener('click', addSection);
+    newSectionInput.addEventListener('keypress', function(e) {
+      if (e.key === 'Enter') {
+        addSection();
+      }
+    });
 
     // Export to JSON
     exportBtn.addEventListener('click', function() {
