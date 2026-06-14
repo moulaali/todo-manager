@@ -9,6 +9,7 @@ document.addEventListener('DOMContentLoaded', function() {
   const addSectionBtn = document.getElementById('addSectionBtn');
   const notesField = document.getElementById('notes');
   const notesResizeHandle = document.getElementById('notesResizeHandle');
+  const notesTabField = document.getElementById('notesTabField');
 
   // Ctrl/Cmd+B toggles bold. For a contenteditable field (the notes box) this
   // applies real bold formatting; for plain inputs it wraps the selection in
@@ -41,6 +42,7 @@ document.addEventListener('DOMContentLoaded', function() {
   }
 
   enableBoldShortcut(notesField);
+  enableBoldShortcut(notesTabField);
   enableBoldShortcut(newSectionInput);
 
   // Load and persist notes (and the user's chosen height)
@@ -53,6 +55,15 @@ document.addEventListener('DOMContentLoaded', function() {
 
   notesField.addEventListener('input', function() {
     chrome.storage.local.set({ notes: notesField.innerHTML });
+  });
+
+  // Load and persist notes tab field
+  chrome.storage.local.get(['notesTabContent'], function(result) {
+    notesTabField.innerHTML = result.notesTabContent || '';
+  });
+
+  notesTabField.addEventListener('input', function() {
+    chrome.storage.local.set({ notesTabContent: notesTabField.innerHTML });
   });
 
   // Custom resize: drag anywhere along the bottom border to change height

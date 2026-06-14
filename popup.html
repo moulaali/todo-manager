@@ -10,6 +10,7 @@
     <h1>Todo List</h1>
     <div class="tabs">
       <button class="tab-btn active" data-tab="todos">Todos</button>
+      <button class="tab-btn" data-tab="notes">Notes</button>
       <button class="tab-btn" data-tab="tools">Tools</button>
     </div>
     <div id="todos-tab" class="tab-content active">
@@ -21,6 +22,11 @@
       <div class="add-section">
         <input type="text" id="newSectionInput" class="section-input" placeholder="New section name...">
         <button id="addSectionBtn" class="add-section-btn">Add Section</button>
+      </div>
+    </div>
+    <div id="notes-tab" class="tab-content">
+      <div class="notes-tab-wrapper">
+        <div id="notesTabField" class="notes-tab-field" contenteditable="true" data-placeholder="Write your notes here..."></div>
       </div>
     </div>
     <div id="tools-tab" class="tab-content">
